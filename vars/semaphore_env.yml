@@ -48,12 +48,12 @@ openclaw_gateway_token: "{{ lookup('env', 'OPENCLAW_GATEWAY_TOKEN') | default(''
 openclaw_public_port: "{{ lookup('env', 'OPENCLAW_PUBLIC_PORT') | default('18789', true) | int }}"
 openclaw_image: "{{ lookup('env', 'OPENCLAW_IMAGE') | default('ghcr.io/openclaw/openclaw:latest', true) }}"
 
-# 9router (variables are router9_* because an Ansible variable cannot start with a digit)
-router9_timezone: "{{ lookup('env', 'ROUTER9_TIMEZONE') | default('Asia/Jakarta', true) }}"
-router9_clean_install: "{{ lookup('env', 'ROUTER9_CLEAN_INSTALL') | default('false', true) | bool }}"
-router9_custom_domain: "{{ lookup('env', 'ROUTER9_CUSTOM_DOMAIN') | default('false', true) | bool }}"
-router9_domain: "{{ lookup('env', 'ROUTER9_DOMAIN') | default('', true) }}"
-router9_generated_domain: "{{ lookup('env', 'ROUTER9_GENERATED_DOMAIN') | default('', true) }}"
-router9_initial_password: "{{ lookup('env', 'ROUTER9_INITIAL_PASSWORD') | default('', true) }}"
-router9_public_port: "{{ lookup('env', 'ROUTER9_PUBLIC_PORT') | default('20128', true) | int }}"
-router9_image: "{{ lookup('env', 'ROUTER9_IMAGE') | default('decolua/9router:latest', true) }}"
+# 9router (variables are ninerouter_* because an Ansible variable cannot start with a digit)
+ninerouter_timezone: "{{ lookup('env', 'NINEROUTER_TIMEZONE') | default('Asia/Jakarta', true) }}"
+ninerouter_clean_install: "{{ lookup('env', 'NINEROUTER_CLEAN_INSTALL') | default('false', true) | bool }}"
+ninerouter_custom_domain: "{{ lookup('env', 'NINEROUTER_CUSTOM_DOMAIN') | default('false', true) | bool }}"
+ninerouter_domain: "{{ lookup('env', 'NINEROUTER_DOMAIN') | default('', true) }}"
+ninerouter_generated_domain: "{{ lookup('env', 'NINEROUTER_GENERATED_DOMAIN') | default('', true) }}"
+ninerouter_initial_password: "{{ lookup('env', 'NINEROUTER_INITIAL_PASSWORD') | default('', true) }}"
+ninerouter_public_port: "{{ lookup('env', 'NINEROUTER_PUBLIC_PORT') | default('20128', true) | int }}"
+ninerouter_image: "{{ lookup('env', 'NINEROUTER_IMAGE') | default('decolua/9router:latest', true) }}"

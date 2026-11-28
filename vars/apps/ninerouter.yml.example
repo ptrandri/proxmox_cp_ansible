@@ -1,0 +1,27 @@
+---
+# 9router. Variables are ninerouter_* because an Ansible variable cannot start with a digit.
+app_name: "9router"
+workload_type: "qemu"
+
+vm_ip: "192.168.50.10"
+vm_user: "ubuntu"
+vm_pass: "CHANGE_ME_SSH_PASSWORD"
+
+ninerouter_timezone: "Asia/Jakarta"
+ninerouter_clean_install: false
+
+# true  -> ninerouter_domain is used
+# false -> ninerouter_generated_domain is used
+ninerouter_custom_domain: false
+ninerouter_domain: ""
+ninerouter_generated_domain: "9router-71bd257c0d.bataminfra.id"
+
+# First-login password for the admin account. Required.
+ninerouter_initial_password: "CHANGE_ME_INITIAL_PASSWORD"
+
+# Optional. Generated and persisted in /opt/ninerouter/.generated-secrets.yml when omitted.
+# ninerouter_jwt_secret: "long-random-jwt-secret"
+# ninerouter_api_key_secret: "long-random-api-key-secret"
+
+ninerouter_image: "decolua/9router:latest"
+ninerouter_public_port: 20128

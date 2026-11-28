@@ -1,22 +1,22 @@
 services:
   9router:
     container_name: 9router
-    image: "{{ router9_image }}"
+    image: "{{ ninerouter_image }}"
     ports:
-      - "{{ router9_public_port }}:{{ router9_container_port }}"
+      - "{{ ninerouter_public_port }}:{{ ninerouter_container_port }}"
     environment:
       - NODE_ENV=production
       - TZ=${TIMEZONE}
-      - PORT=${ROUTER9_PORT}
+      - PORT=${NINEROUTER_PORT}
       - JWT_SECRET=${JWT_SECRET}
       - INITIAL_PASSWORD=${INITIAL_PASSWORD}
       - API_KEY_SECRET=${API_KEY_SECRET}
     volumes:
-      - router9-data:/app/data
+      - ninerouter-data:/app/data
     healthcheck:
       test:
         - CMD-SHELL
-        - curl -f http://127.0.0.1:${ROUTER9_PORT}/api/health || exit 1
+        - curl -f http://127.0.0.1:${NINEROUTER_PORT}/api/health || exit 1
       interval: 30s
       timeout: 10s
       retries: 3
@@ -26,4 +26,4 @@ services:
       - no-new-privileges:true
 
 volumes:
-  router9-data:
+  ninerouter-data:

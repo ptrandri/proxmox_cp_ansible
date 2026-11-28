@@ -1,0 +1,32 @@
+---
+# 9Router. The marketplace application slug is `ninerouter` and the variable prefix matches it, because
+# neither a MarketplaceApplication slug nor an Ansible variable may start with a digit.
+app_prefix: "ninerouter"
+app_project_dir: "/opt/ninerouter"
+
+ninerouter_image: "decolua/9router:latest"
+ninerouter_public_port: 20128
+ninerouter_container_port: 20128
+
+# Initial admin password for the first login. Required.
+ninerouter_initial_password: ""
+
+# Generated and persisted on first deploy unless pinned here.
+ninerouter_jwt_secret: ""
+ninerouter_api_key_secret: ""
+
+app_stack_volumes:
+  - ninerouter_ninerouter-data
+app_log_services:
+  - 9router
+
+# Published ports, for the reverse-proxy step. 'primary' is the one a proxy host should point at.
+app_ports:
+  - name: http
+    host: "{{ ninerouter_public_port }}"
+    container: "{{ ninerouter_container_port }}"
+    protocol: tcp
+    primary: true
+
+app_health_mode: "http"
+app_health_url: "http://127.0.0.1:{{ ninerouter_public_port }}/api/health"

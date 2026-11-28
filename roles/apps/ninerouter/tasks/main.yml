@@ -11,13 +11,13 @@
 - name: Validate 9router input
   ansible.builtin.assert:
     that:
-      - (router9_initial_password | default('', true) | string | length) > 0
-    fail_msg: "Set router9_initial_password to the first-login password for the 9router admin account."
+      - (ninerouter_initial_password | default('', true) | string | length) > 0
+    fail_msg: "Set ninerouter_initial_password to the first-login password for the 9router admin account."
 
 - name: Generate 9router secret candidates
   ansible.builtin.set_fact:
-    router9_generated_jwt_secret: "{{ lookup('ansible.builtin.password', '/dev/null', chars=['ascii_letters', 'digits'], length=48) }}"
-    router9_generated_api_key_secret: "{{ lookup('ansible.builtin.password', '/dev/null', chars=['ascii_letters', 'digits'], length=32) }}"
+    ninerouter_generated_jwt_secret: "{{ lookup('ansible.builtin.password', '/dev/null', chars=['ascii_letters', 'digits'], length=48) }}"
+    ninerouter_generated_api_key_secret: "{{ lookup('ansible.builtin.password', '/dev/null', chars=['ascii_letters', 'digits'], length=32) }}"
   no_log: true
 
 - name: Resolve 9router secrets
@@ -25,15 +25,15 @@
     app_generated_secrets:
       JWT_SECRET: >-
         {{
-          router9_jwt_secret
+          ninerouter_jwt_secret
           | default(app_stored_secrets.JWT_SECRET | default(''), true)
-          | default(router9_generated_jwt_secret, true)
+          | default(ninerouter_generated_jwt_secret, true)
         }}
       API_KEY_SECRET: >-
         {{
-          router9_api_key_secret
+          ninerouter_api_key_secret
           | default(app_stored_secrets.API_KEY_SECRET | default(''), true)
-          | default(router9_generated_api_key_secret, true)
+          | default(ninerouter_generated_api_key_secret, true)
         }}
   no_log: true
 

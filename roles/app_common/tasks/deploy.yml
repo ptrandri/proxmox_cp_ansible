@@ -100,3 +100,35 @@
 
           service logs:
           {{ app_service_logs.results | default([]) | map(attribute='stdout') | join("\n\n") }}
+
+# Machine-readable result for whatever configures the reverse proxy afterwards. Ports live in the app
+# role that actually publishes them, so there is one source of truth and nothing downstream guesses.
+- name: Normalize published ports
+  ansible.builtin.set_fact:
+    app_ports_normalized: "{{ (app_ports_normalized | default([])) + [item | combine({'host': item.host | int, 'container': item.container | int})] }}"
+  loop: "{{ app_ports | default([]) }}"
+
+- name: Build deployment report
+  ansible.builtin.set_fact:
+    app_deployment_report:
+      app_name: "{{ app_prefix }}"
+      domain: "{{ app_domain_effective }}"
+      url: "{{ app_service_url }}"
+      target_ip: "{{ ansible_host | default(inventory_hostname) }}"
+      ports: "{{ app_ports_normalized | default([]) }}"
+      proxy_target:
+        host: "{{ ansible_host | default(inventory_hostname) }}"
+        port: "{{ (app_ports_normalized | default([]) | selectattr('primary', 'defined') | selectattr('primary') | map(attribute='host') | list | first) | default(0) | int }}"
+        scheme: http
+
+- name: Write deployment report to the stack directory
+  ansible.builtin.copy:
+    content: "{{ app_deployment_report | to_nice_json }}"
+    dest: "{{ app_project_dir }}/.deployment.json"
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Print deployment report
+  ansible.builtin.debug:
+    msg: "APP_DEPLOYMENT_RESULT={{ app_deployment_report | to_json }}"
