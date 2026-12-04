@@ -362,3 +362,20 @@ stack volumes but keeps that file, so the instance keeps its identity unless you
 n8n predates this and keeps its generated secrets in `/opt/n8n/.env`; it was left that way deliberately,
 because switching an existing instance to the shared file would regenerate its encryption key and orphan every
 stored credential.
+
+## Faster deployments: the `ubuntu2604-apps` image
+
+Deploy apps on the **Ubuntu 26.04 LTS (Docker)** image (Proxmox template 9997, `ubuntu2604-apps`). It is fully
+updated and already has `docker.io`, the Compose v2.39.4 plugin at `/usr/local/lib/docker/cli-plugins`, `curl`,
+`sudo`, `qemu-guest-agent`, and the n8n stack images (n8n 2.27.4, postgres:16-alpine, redis:7-alpine).
+
+`docker_host` now installs only the packages that are missing, so on this image it runs no apt at all. Measured on
+clones (2026-12-04):
+
+| Step | ubuntu2404-apps | ubuntu2604-apps |
+|---|---|---|
+| `docker_host` role | 46 s (apt update + install) | 8 s |
+| n8n stack `docker compose pull` | 107 s | 5 s |
+
+Other images still work: the role installs what is missing, as before. Rebuild steps for the image:
+`docs/ops/templates/ubuntu2604-apps/` in the platform docs.
