@@ -363,19 +363,20 @@ n8n predates this and keeps its generated secrets in `/opt/n8n/.env`; it was lef
 because switching an existing instance to the shared file would regenerate its encryption key and orphan every
 stored credential.
 
-## Faster deployments: the `ubuntu2604-apps` image
+## Faster deployments: the Ubuntu 26.04 Docker images
 
-Deploy apps on the **Ubuntu 26.04 LTS (Docker)** image (Proxmox template 9997, `ubuntu2604-apps`). It is fully
-updated and already has `docker.io`, the Compose v2.39.4 plugin at `/usr/local/lib/docker/cli-plugins`, `curl`,
-`sudo`, `qemu-guest-agent`, and the n8n stack images (n8n 2.27.4, postgres:16-alpine, redis:7-alpine).
+Deploy apps on **Ubuntu 26.04 LTS (Docker)** (Proxmox template 9996, `ubuntu2604-docker`). It is a clean, fully
+updated image that already has `docker.io`, the Compose v2.39.4 plugin at `/usr/local/lib/docker/cli-plugins`,
+`curl`, `sudo` and `qemu-guest-agent`, with no container images. A second variant, **Ubuntu 26.04 LTS (Docker +
+n8n images)** (template 9997, `ubuntu2604-apps`), also has the n8n stack images pre-pulled.
 
-`docker_host` now installs only the packages that are missing, so on this image it runs no apt at all. Measured on
-clones (2026-12-04):
+`docker_host` now installs only the packages that are missing, so on these images it runs no apt at all. Measured
+on clones (2026-12-04):
 
-| Step | ubuntu2404-apps | ubuntu2604-apps |
-|---|---|---|
-| `docker_host` role | 46 s (apt update + install) | 8 s |
-| n8n stack `docker compose pull` | 107 s | 5 s |
+| Step | ubuntu2404-apps | ubuntu2604-docker | ubuntu2604-apps |
+|---|---|---|---|
+| `docker_host` role | 46 s (apt update + install) | 8 s | 8 s |
+| n8n stack `docker compose pull` | 107 s | download as usual | 5 s |
 
-Other images still work: the role installs what is missing, as before. Rebuild steps for the image:
-`docs/ops/templates/ubuntu2604-apps/` in the platform docs.
+Other images still work: the role installs what is missing, as before. Rebuild steps for the images:
+`docs/ops/templates/ubuntu2604/` in the platform docs.
