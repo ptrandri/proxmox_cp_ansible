@@ -55,7 +55,7 @@
 
 - name: Render 9router environment file
   ansible.builtin.template:
-    src: router9.env.j2
+    src: ninerouter.env.j2
     dest: "{{ app_project_dir }}/.env"
     owner: root
     group: root
