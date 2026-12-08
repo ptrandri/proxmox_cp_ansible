@@ -100,8 +100,8 @@
       n8n: apps/n8n_queue
       n8n_queue: apps/n8n_queue
       openclaw: apps/openclaw
-      router9: apps/router9
-      9router: apps/router9
+      ninerouter: apps/ninerouter
+      9router: apps/ninerouter
 
   pre_tasks:
     - name: Check privilege escalation for the deployment user

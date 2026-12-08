@@ -6,4 +6,10 @@ docker_compose_arch_map:
   amd64: x86_64
   aarch64: aarch64
   arm64: aarch64
-
+# Installed by apt only when missing. On the ubuntu2604-apps image they are preinstalled, so the role
+# skips apt (no `apt-get update`, no lock waits) and deployments start right away.
+docker_host_packages:
+  - ca-certificates
+  - curl
+  - sudo
+  - docker.io

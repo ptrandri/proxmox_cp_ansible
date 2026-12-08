@@ -20,15 +20,26 @@
   ansible.builtin.set_fact:
     docker_compose_binary_arch: "{{ docker_compose_arch_map[docker_host_architecture] }}"
 
-- name: Install Docker prerequisites
+- name: Check which Docker prerequisites are already installed
+  ansible.builtin.command:
+    argv: ["dpkg-query", "-W", "-f=${Package} ${db:Status-Status}\n", "{{ item }}"]
+  loop: "{{ docker_host_packages }}"
+  register: docker_host_dpkg
+  changed_when: false
+  failed_when: false
+
+- name: List missing Docker prerequisites
+  ansible.builtin.set_fact:
+    docker_host_missing_packages: >-
+      {{ docker_host_dpkg.results | rejectattr('stdout', 'search', ' installed$') | map(attribute='item') | list }}
+
+# A prepared image (ubuntu2604-apps) has everything already: no apt run at all. Any other image installs as before.
+- name: Install missing Docker prerequisites
   ansible.builtin.apt:
-    name:
-      - ca-certificates
-      - curl
-      - sudo
-      - docker.io
+    name: "{{ docker_host_missing_packages }}"
     state: present
     update_cache: true
+  when: docker_host_missing_packages | length > 0
 
 - name: Ensure Docker service is running
   ansible.builtin.service:

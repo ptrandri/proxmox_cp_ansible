@@ -11,6 +11,14 @@ app_log_services:
   - n8n
   - postgresql
 
+# Published ports, for the reverse-proxy step. 'primary' is the one a proxy host should point at.
+app_ports:
+  - name: http
+    host: "{{ n8n_public_port }}"
+    container: 5678
+    protocol: tcp
+    primary: true
+
 app_health_mode: "http"
 app_health_url: "http://127.0.0.1:{{ n8n_public_port }}/healthz"
 

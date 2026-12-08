@@ -16,7 +16,7 @@ The shared flow is:
 - `roles/app_common`: shared domain/timezone/clean-install resolution, deploy, health gate, diagnostics.
 - `roles/apps/n8n_queue`: n8n queue-mode deployment.
 - `roles/apps/openclaw`: openclaw deployment.
-- `roles/apps/router9`: 9router deployment.
+- `roles/apps/ninerouter`: 9Router deployment.
 - `vars/semaphore_env.yml`: maps Semaphore Environment variables to Ansible variables.
 - `vars/apps/*.yml.example`: per-app variable examples for local runs.
 
@@ -59,7 +59,7 @@ app-specific fields.
 | `vm_user` | string | yes | Normal user with sudo, e.g. `ubuntu`. `root` also works. |
 | `vm_pass` | string | yes | SSH password, also used as the sudo password. |
 | `workload_type` | string | yes | `qemu` or `lxc`. |
-| `app_name` | string | yes | `n8n_queue`, `openclaw`, or `9router`. No default - a missing value fails. |
+| `app_name` | string | yes | `n8n_queue`, `openclaw`, or `ninerouter`. No default - a missing value fails. |
 | `<prefix>_clean_install` | bool | yes | `true` removes the stack and its volumes first. |
 | `<prefix>_custom_domain` | bool | yes | `true` uses `<prefix>_domain`, `false` uses `<prefix>_generated_domain`. |
 | `<prefix>_domain` | string | when `<prefix>_custom_domain` is `true` | e.g. `n8n.ptrandri.id`. |
@@ -72,10 +72,10 @@ The prefix per app, and the app-specific fields on top of the shared contract:
 | --- | --- | --- | --- |
 | `n8n_queue` | `n8n` | 5178 | `n8n_basic_auth_user` (email, required for owner provisioning), `n8n_basic_auth_password` |
 | `openclaw` | `openclaw` | 18789 | `openclaw_gateway_token` (optional, generated when omitted) |
-| `9router` | `router9` | 20128 | `router9_initial_password` (required), `router9_jwt_secret` and `router9_api_key_secret` (optional, generated when omitted) |
+| `ninerouter` | `ninerouter` | 20128 | `ninerouter_initial_password` (required), `ninerouter_jwt_secret` and `ninerouter_api_key_secret` (optional, generated when omitted) |
 
-**9router uses the `router9_` prefix, not `9router_`**, because an Ansible variable cannot start with a digit.
-`app_name` still accepts `9router`. The marketplace `input_schema` keys must use `router9_`.
+**9Router uses the `ninerouter` slug and `ninerouter_` prefix**, matching its marketplace application record,
+because neither a slug nor an Ansible variable may start with a digit. `app_name` also accepts `9router`.
 
 Customer domain:
 
@@ -130,9 +130,9 @@ environment form if you want a static default for it.
 | `VM_BECOME_PASSWORD` | `vm_become_password` | falls back to `vm_pass` |
 | `VM_SSH_PRIVATE_KEY_B64` / `VM_SSH_PRIVATE_KEY_FILE` | key auth | empty |
 | `WORKLOAD_TYPE` | `workload_type` | `qemu` |
-| `N8N_TIMEZONE` / `OPENCLAW_TIMEZONE` / `ROUTER9_TIMEZONE` | `<prefix>_timezone` | `Asia/Jakarta` |
-| `N8N_PUBLIC_PORT` / `OPENCLAW_PUBLIC_PORT` / `ROUTER9_PUBLIC_PORT` | `<prefix>_public_port` | 5178 / 18789 / 20128 |
-| `N8N_IMAGE` / `OPENCLAW_IMAGE` / `ROUTER9_IMAGE` | `<prefix>_image` | pinned n8n, `openclaw:latest`, `9router:latest` |
+| `N8N_TIMEZONE` / `OPENCLAW_TIMEZONE` / `NINEROUTER_TIMEZONE` | `<prefix>_timezone` | `Asia/Jakarta` |
+| `N8N_PUBLIC_PORT` / `OPENCLAW_PUBLIC_PORT` / `NINEROUTER_PUBLIC_PORT` | `<prefix>_public_port` | 5178 / 18789 / 20128 |
+| `N8N_IMAGE` / `OPENCLAW_IMAGE` / `NINEROUTER_IMAGE` | `<prefix>_image` | pinned n8n, `openclaw:latest`, `9router:latest` |
 | `N8N_WORKER_CONCURRENCY` | `n8n_worker_concurrency` | `15` |
 | `N8N_OWNER_EMAIL_STRICT` | `n8n_owner_email_strict` | `true` |
 
@@ -144,7 +144,7 @@ A practical Environment is just the stable half:
   "WORKLOAD_TYPE": "qemu",
   "N8N_TIMEZONE": "Asia/Jakarta",
   "OPENCLAW_TIMEZONE": "Asia/Jakarta",
-  "ROUTER9_TIMEZONE": "Asia/Jakarta"
+  "NINEROUTER_TIMEZONE": "Asia/Jakarta"
 }
 ```
 
@@ -248,8 +248,8 @@ ansible-playbook playbooks/deploy.yml -e @vars/apps/n8n_queue.yml
 cp vars/apps/openclaw.yml.example vars/apps/openclaw.yml
 ansible-playbook playbooks/deploy.yml -e @vars/apps/openclaw.yml
 
-cp vars/apps/router9.yml.example vars/apps/router9.yml
-ansible-playbook playbooks/deploy.yml -e @vars/apps/router9.yml
+cp vars/apps/ninerouter.yml.example vars/apps/ninerouter.yml
+ansible-playbook playbooks/deploy.yml -e @vars/apps/ninerouter.yml
 ```
 
 ### n8n
@@ -292,7 +292,7 @@ connections rather than polling an invented HTTP path.
 
 Published on `20128`, health-gated on `/api/health`.
 
-`router9_initial_password` is required and sets the first-login admin password. `JWT_SECRET` and
+`ninerouter_initial_password` is required and sets the first-login admin password. `JWT_SECRET` and
 `API_KEY_SECRET` are generated and persisted on first deploy.
 
 The container healthcheck uses `curl`, matching the upstream compose file. If the image does not ship `curl`,
@@ -325,6 +325,34 @@ same precedence level. Shared settings are read with an inline `default()` in th
 Every app automatically reuses `roles/docker_host` and the domain, timezone, clean-install, health-gate and
 failure-diagnostics behaviour.
 
+## Deployment Report
+
+Every deploy ends by emitting what a reverse proxy needs, so nothing downstream has to hardcode a port:
+
+- written to `<app_project_dir>/.deployment.json` on the VM
+- printed once in the task output as a single line, `APP_DEPLOYMENT_RESULT={...}`
+
+```json
+{
+  "app_name": "openclaw",
+  "domain": "openclaw-71bd257c0d.bataminfra.id",
+  "url": "https://openclaw-71bd257c0d.bataminfra.id",
+  "target_ip": "192.168.50.10",
+  "ports": [{"name": "http", "host": 18789, "container": 18789, "protocol": "tcp", "primary": true}],
+  "proxy_target": {"host": "192.168.50.10", "port": 18789, "scheme": "http"}
+}
+```
+
+Ports are declared in the marketplace catalog (`config/marketplace.php` -> the application's `ports` field)
+and arrive in the installer payload as `application.ports`. The automation passes the primary host port in as
+`<prefix>_public_port`, so the catalog is the one place a port is declared.
+
+Each role also keeps an `app_ports` default matching its compose file, used when a port is not supplied - a
+local run needs no catalog. The report above always states what was actually published, so a catalog value
+that drifts from reality is visible rather than assumed.
+
+Current primary ports: n8n `5178`, openclaw `18789`, 9Router `20128`.
+
 ## Generated Secrets
 
 `app_common` persists generated secrets in `<app_project_dir>/.generated-secrets.yml` (mode 0600) and reuses
@@ -334,3 +362,21 @@ stack volumes but keeps that file, so the instance keeps its identity unless you
 n8n predates this and keeps its generated secrets in `/opt/n8n/.env`; it was left that way deliberately,
 because switching an existing instance to the shared file would regenerate its encryption key and orphan every
 stored credential.
+
+## Faster deployments: the Ubuntu 26.04 Docker images
+
+Deploy apps on **Ubuntu 26.04 LTS (Docker)** (Proxmox template 9996, `ubuntu2604-docker`). It is a clean, fully
+updated image that already has `docker.io`, the Compose v2.39.4 plugin at `/usr/local/lib/docker/cli-plugins`,
+`curl`, `sudo` and `qemu-guest-agent`, with no container images. A second variant, **Ubuntu 26.04 LTS (Docker +
+n8n images)** (template 9997, `ubuntu2604-apps`), also has the n8n stack images pre-pulled.
+
+`docker_host` now installs only the packages that are missing, so on these images it runs no apt at all. Measured
+on clones (2026-12-04):
+
+| Step | ubuntu2404-apps | ubuntu2604-docker | ubuntu2604-apps |
+|---|---|---|---|
+| `docker_host` role | 46 s (apt update + install) | 8 s | 8 s |
+| n8n stack `docker compose pull` | 107 s | download as usual | 5 s |
+
+Other images still work: the role installs what is missing, as before. Rebuild steps for the images:
+`docs/ops/templates/ubuntu2604/` in the platform docs.

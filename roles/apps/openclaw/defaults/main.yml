@@ -16,5 +16,13 @@ app_log_services:
 
 # openclaw exposes no documented readiness endpoint, so the gate is the published port accepting
 # connections rather than an invented HTTP path.
+# Published ports, for the reverse-proxy step. 'primary' is the one a proxy host should point at.
+app_ports:
+  - name: http
+    host: "{{ openclaw_public_port }}"
+    container: "{{ openclaw_container_port }}"
+    protocol: tcp
+    primary: true
+
 app_health_mode: "port"
 app_health_port: "{{ openclaw_public_port }}"
