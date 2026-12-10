@@ -17,6 +17,7 @@ The shared flow is:
 - `roles/apps/n8n_queue`: n8n queue-mode deployment.
 - `roles/apps/openclaw`: openclaw deployment.
 - `roles/apps/ninerouter`: 9Router deployment.
+- `roles/apps/hermes_openwebui`: Hermes Agent with Open WebUI as its chat front end.
 - `vars/semaphore_env.yml`: maps Semaphore Environment variables to Ansible variables.
 - `vars/apps/*.yml.example`: per-app variable examples for local runs.
 
@@ -59,7 +60,7 @@ app-specific fields.
 | `vm_user` | string | yes | Normal user with sudo, e.g. `ubuntu`. `root` also works. |
 | `vm_pass` | string | yes | SSH password, also used as the sudo password. |
 | `workload_type` | string | yes | `qemu` or `lxc`. |
-| `app_name` | string | yes | `n8n_queue`, `openclaw`, or `ninerouter`. No default - a missing value fails. |
+| `app_name` | string | yes | `n8n_queue`, `openclaw`, `ninerouter`, or `hermes_openwebui`. No default - a missing value fails. |
 | `<prefix>_clean_install` | bool | yes | `true` removes the stack and its volumes first. |
 | `<prefix>_custom_domain` | bool | yes | `true` uses `<prefix>_domain`, `false` uses `<prefix>_generated_domain`. |
 | `<prefix>_domain` | string | when `<prefix>_custom_domain` is `true` | e.g. `n8n.ptrandri.id`. |
@@ -73,6 +74,7 @@ The prefix per app, and the app-specific fields on top of the shared contract:
 | `n8n_queue` | `n8n` | 5178 | `n8n_basic_auth_user` (email, required for owner provisioning), `n8n_basic_auth_password` |
 | `openclaw` | `openclaw` | 18789 | `openclaw_gateway_token` (optional, generated when omitted) |
 | `ninerouter` | `ninerouter` | 20128 | `ninerouter_initial_password` (required), `ninerouter_jwt_secret` and `ninerouter_api_key_secret` (optional, generated when omitted) |
+| `hermes_openwebui` | `hermes_openwebui` | 3000 | `hermes_openwebui_admin_email` and `hermes_openwebui_admin_password` (required), `hermes_openwebui_admin_name` (optional), `hermes_openwebui_openrouter_api_key` / `_openai_api_key` / `_anthropic_api_key` (optional) |
 
 **9Router uses the `ninerouter` slug and `ninerouter_` prefix**, matching its marketplace application record,
 because neither a slug nor an Ansible variable may start with a digit. `app_name` also accepts `9router`.
@@ -130,9 +132,10 @@ environment form if you want a static default for it.
 | `VM_BECOME_PASSWORD` | `vm_become_password` | falls back to `vm_pass` |
 | `VM_SSH_PRIVATE_KEY_B64` / `VM_SSH_PRIVATE_KEY_FILE` | key auth | empty |
 | `WORKLOAD_TYPE` | `workload_type` | `qemu` |
-| `N8N_TIMEZONE` / `OPENCLAW_TIMEZONE` / `NINEROUTER_TIMEZONE` | `<prefix>_timezone` | `Asia/Jakarta` |
-| `N8N_PUBLIC_PORT` / `OPENCLAW_PUBLIC_PORT` / `NINEROUTER_PUBLIC_PORT` | `<prefix>_public_port` | 5178 / 18789 / 20128 |
+| `N8N_TIMEZONE` / `OPENCLAW_TIMEZONE` / `NINEROUTER_TIMEZONE` / `HERMES_OPENWEBUI_TIMEZONE` | `<prefix>_timezone` | `Asia/Jakarta` |
+| `N8N_PUBLIC_PORT` / `OPENCLAW_PUBLIC_PORT` / `NINEROUTER_PUBLIC_PORT` / `HERMES_OPENWEBUI_PUBLIC_PORT` | `<prefix>_public_port` | 5178 / 18789 / 20128 / 3000 |
 | `N8N_IMAGE` / `OPENCLAW_IMAGE` / `NINEROUTER_IMAGE` | `<prefix>_image` | pinned n8n, `openclaw:latest`, `9router:latest` |
+| `HERMES_OPENWEBUI_AGENT_IMAGE` / `HERMES_OPENWEBUI_WEBUI_IMAGE` | `hermes_openwebui_agent_image` / `hermes_openwebui_webui_image` | `hermes-agent:stable`, `open-webui:v0.14.0` |
 | `N8N_WORKER_CONCURRENCY` | `n8n_worker_concurrency` | `15` |
 | `N8N_OWNER_EMAIL_STRICT` | `n8n_owner_email_strict` | `true` |
 
@@ -144,7 +147,8 @@ A practical Environment is just the stable half:
   "WORKLOAD_TYPE": "qemu",
   "N8N_TIMEZONE": "Asia/Jakarta",
   "OPENCLAW_TIMEZONE": "Asia/Jakarta",
-  "NINEROUTER_TIMEZONE": "Asia/Jakarta"
+  "NINEROUTER_TIMEZONE": "Asia/Jakarta",
+  "HERMES_OPENWEBUI_TIMEZONE": "Asia/Jakarta"
 }
 ```
 
@@ -250,6 +254,9 @@ ansible-playbook playbooks/deploy.yml -e @vars/apps/openclaw.yml
 
 cp vars/apps/ninerouter.yml.example vars/apps/ninerouter.yml
 ansible-playbook playbooks/deploy.yml -e @vars/apps/ninerouter.yml
+
+cp vars/apps/hermes_openwebui.yml.example vars/apps/hermes_openwebui.yml
+ansible-playbook playbooks/deploy.yml -e @vars/apps/hermes_openwebui.yml
 ```
 
 ### n8n
@@ -298,6 +305,43 @@ Published on `20128`, health-gated on `/api/health`.
 The container healthcheck uses `curl`, matching the upstream compose file. If the image does not ship `curl`,
 the container reports unhealthy even while serving; the Ansible-side gate polls from the host and is not
 affected.
+
+### Hermes Agent + Open WebUI
+
+Two containers: `hermes` runs Hermes Agent (`gateway run`) with its OpenAI-compatible API server, and
+`open-webui` is the chat UI in front of it. Only Open WebUI is published, on `3000` (container `8080`), and
+the deploy is health-gated on its `/health`. The Hermes API server (`8642`) stays on the stack's private
+network, because it gives its caller the agent's full toolset, terminal included.
+
+`hermes_openwebui_admin_email` and `hermes_openwebui_admin_password` (8-72 characters) are required. Open WebUI
+creates that admin on first start while its database has no users, then closes sign-up. Without them, whoever opens the
+instance first becomes the administrator. Once users exist the values are ignored, so changing them later does
+not change the password: use the Open WebUI admin panel, or a clean install.
+
+`API_SERVER_KEY`, which Hermes and Open WebUI share, and `WEBUI_SECRET_KEY` are generated and persisted on the
+first deploy. Open WebUI saves its connection settings, `WEBUI_URL` included, to its database on first start
+and ignores the environment for them afterwards. Do not delete `.generated-secrets.yml` without also doing a
+clean install, or Open WebUI keeps the old key and Hermes answers `401`. After switching domain, update the
+WebUI URL in Admin Settings.
+
+The LLM provider is optional at deploy time. `hermes_openwebui_openrouter_api_key`, `_openai_api_key` and
+`_anthropic_api_key` are passed to Hermes as environment and override the same keys in Hermes' own
+`/opt/data/.env`. With none set, the stack still deploys and passes the health gate, but chats fail until a
+provider is configured on the VM:
+
+```bash
+cd /opt/hermes_openwebui
+docker compose exec hermes hermes setup
+docker compose restart hermes
+```
+
+Hermes uses the upstream `stable` tag. Open WebUI is pinned to `v0.14.0`, because its `main` tag is the
+development branch.
+
+Each container has a 2 GB memory limit (`hermes_openwebui_agent_memory_limit`,
+`hermes_openwebui_webui_memory_limit`), and Hermes gets `shm_size: 1g` for its Chromium browser tools. Give
+the VM at least 4 GB. No CPU limit is set, because a limit above the VM's vCPU count makes `docker compose up`
+fail. Both images are large, so the first deploy is slow, and the health gate allows 5 minutes.
 
 ## Adding Another App
 
@@ -351,7 +395,7 @@ Each role also keeps an `app_ports` default matching its compose file, used when
 local run needs no catalog. The report above always states what was actually published, so a catalog value
 that drifts from reality is visible rather than assumed.
 
-Current primary ports: n8n `5178`, openclaw `18789`, 9Router `20128`.
+Current primary ports: n8n `5178`, openclaw `18789`, 9Router `20128`, Hermes + Open WebUI `3000`.
 
 ## Generated Secrets
 

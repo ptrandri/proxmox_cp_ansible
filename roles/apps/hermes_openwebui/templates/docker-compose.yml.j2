@@ -1,0 +1,79 @@
+services:
+  hermes:
+    container_name: hermes-agent
+    image: "{{ hermes_openwebui_agent_image }}"
+    command: ["gateway", "run"]
+    environment:
+      - TZ=${TIMEZONE}
+      - API_SERVER_ENABLED=true
+      - API_SERVER_HOST=0.0.0.0
+      - API_SERVER_PORT={{ hermes_openwebui_api_server_port }}
+      - API_SERVER_KEY=${API_SERVER_KEY}
+{% for name, value in hermes_openwebui_provider_keys.items() if value | length > 0 %}
+      - {{ name }}=${HERMES_{{ name }}}
+{% endfor %}
+    volumes:
+      - hermes-data:/opt/data
+    networks:
+      - hermes_net
+    # No ports: the API server is reachable only from open-webui on hermes_net.
+    # Chromium (browser tools) needs more than Docker's default 64 MB of shared memory.
+    shm_size: "1g"
+    mem_limit: "{{ hermes_openwebui_agent_memory_limit }}"
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - curl -fsS http://127.0.0.1:{{ hermes_openwebui_api_server_port }}/health || exit 1
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+
+  open-webui:
+    container_name: open-webui
+    image: "{{ hermes_openwebui_webui_image }}"
+    depends_on:
+      hermes:
+        condition: service_healthy
+    ports:
+      - "{{ hermes_openwebui_public_port }}:{{ hermes_openwebui_webui_container_port }}"
+    environment:
+      - TZ=${TIMEZONE}
+      - WEBUI_URL=${WEBUI_URL}
+      - WEBUI_SECRET_KEY=${WEBUI_SECRET_KEY}
+      - WEBUI_ADMIN_EMAIL=${WEBUI_ADMIN_EMAIL}
+      - WEBUI_ADMIN_PASSWORD=${WEBUI_ADMIN_PASSWORD}
+      - WEBUI_ADMIN_NAME=${WEBUI_ADMIN_NAME}
+      - OPENAI_API_BASE_URL=http://hermes:{{ hermes_openwebui_api_server_port }}/v1
+      - OPENAI_API_KEY=${API_SERVER_KEY}
+      - ENABLE_OLLAMA_API=false
+    volumes:
+      - open-webui-data:/app/backend/data
+    networks:
+      - hermes_net
+    mem_limit: "{{ hermes_openwebui_webui_memory_limit }}"
+    # The image ships its own HEALTHCHECK against /health.
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+
+networks:
+  hermes_net:
+    driver: bridge
+
+volumes:
+  hermes-data:
+  open-webui-data:

@@ -57,3 +57,18 @@ ninerouter_generated_domain: "{{ lookup('env', 'NINEROUTER_GENERATED_DOMAIN') | 
 ninerouter_initial_password: "{{ lookup('env', 'NINEROUTER_INITIAL_PASSWORD') | default('', true) }}"
 ninerouter_public_port: "{{ lookup('env', 'NINEROUTER_PUBLIC_PORT') | default('20128', true) | int }}"
 ninerouter_image: "{{ lookup('env', 'NINEROUTER_IMAGE') | default('decolua/9router:latest', true) }}"
+
+# Hermes Agent + Open WebUI
+hermes_openwebui_timezone: "{{ lookup('env', 'HERMES_OPENWEBUI_TIMEZONE') | default('Asia/Jakarta', true) }}"
+hermes_openwebui_clean_install: "{{ lookup('env', 'HERMES_OPENWEBUI_CLEAN_INSTALL') | default('false', true) | bool }}"
+hermes_openwebui_custom_domain: "{{ lookup('env', 'HERMES_OPENWEBUI_CUSTOM_DOMAIN') | default('false', true) | bool }}"
+hermes_openwebui_domain: "{{ lookup('env', 'HERMES_OPENWEBUI_DOMAIN') | default('', true) }}"
+hermes_openwebui_generated_domain: "{{ lookup('env', 'HERMES_OPENWEBUI_GENERATED_DOMAIN') | default('', true) }}"
+hermes_openwebui_admin_email: "{{ lookup('env', 'HERMES_OPENWEBUI_ADMIN_EMAIL') | default('', true) }}"
+hermes_openwebui_admin_password: "{{ lookup('env', 'HERMES_OPENWEBUI_ADMIN_PASSWORD') | default('', true) }}"
+hermes_openwebui_openrouter_api_key: "{{ lookup('env', 'HERMES_OPENWEBUI_OPENROUTER_API_KEY') | default('', true) }}"
+hermes_openwebui_openai_api_key: "{{ lookup('env', 'HERMES_OPENWEBUI_OPENAI_API_KEY') | default('', true) }}"
+hermes_openwebui_anthropic_api_key: "{{ lookup('env', 'HERMES_OPENWEBUI_ANTHROPIC_API_KEY') | default('', true) }}"
+hermes_openwebui_public_port: "{{ lookup('env', 'HERMES_OPENWEBUI_PUBLIC_PORT') | default('3000', true) | int }}"
+hermes_openwebui_agent_image: "{{ lookup('env', 'HERMES_OPENWEBUI_AGENT_IMAGE') | default('nousresearch/hermes-agent:stable', true) }}"
+hermes_openwebui_webui_image: "{{ lookup('env', 'HERMES_OPENWEBUI_WEBUI_IMAGE') | default('ghcr.io/open-webui/open-webui:v0.14.0', true) }}"

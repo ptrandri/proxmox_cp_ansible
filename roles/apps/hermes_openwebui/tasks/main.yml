@@ -1,0 +1,91 @@
+---
+- name: Resolve shared application input
+  ansible.builtin.include_role:
+    name: app_common
+
+- name: Load stored generated secrets
+  ansible.builtin.include_role:
+    name: app_common
+    tasks_from: load_secrets
+
+- name: Normalize Hermes + Open WebUI input
+  ansible.builtin.set_fact:
+    hermes_openwebui_admin_email_effective: "{{ hermes_openwebui_admin_email | default('', true) | string | trim | lower }}"
+    hermes_openwebui_admin_password_effective: "{{ hermes_openwebui_admin_password | default('', true) | string }}"
+    hermes_openwebui_admin_name_effective: "{{ hermes_openwebui_admin_name | default('Admin', true) | string | trim }}"
+    hermes_openwebui_provider_keys:
+      OPENROUTER_API_KEY: "{{ hermes_openwebui_openrouter_api_key | default('', true) | string | trim }}"
+      OPENAI_API_KEY: "{{ hermes_openwebui_openai_api_key | default('', true) | string | trim }}"
+      ANTHROPIC_API_KEY: "{{ hermes_openwebui_anthropic_api_key | default('', true) | string | trim }}"
+  no_log: true
+
+- name: Validate Open WebUI admin account input
+  ansible.builtin.assert:
+    that:
+      - hermes_openwebui_admin_email_effective is match('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$')
+      - (hermes_openwebui_admin_password_effective | length) >= 8
+      - (hermes_openwebui_admin_password_effective | length) <= 72
+    fail_msg: >-
+      Set hermes_openwebui_admin_email to an email address and hermes_openwebui_admin_password to 8-72
+      characters. Open WebUI logs in by email, and bcrypt ignores anything past 72 bytes. Without an admin
+      account the first visitor to the published port becomes the administrator.
+
+- name: Generate Hermes + Open WebUI secret candidates
+  ansible.builtin.set_fact:
+    hermes_openwebui_generated_api_server_key: "{{ lookup('ansible.builtin.password', '/dev/null', chars=['ascii_letters', 'digits'], length=48) }}"
+    hermes_openwebui_generated_webui_secret_key: "{{ lookup('ansible.builtin.password', '/dev/null', chars=['ascii_letters', 'digits'], length=48) }}"
+  no_log: true
+
+# Both are persisted: Open WebUI stores the Hermes key in its database on first start, and its
+# secret key signs every session, so rotating either on a redeploy would break the running instance.
+- name: Resolve Hermes + Open WebUI secrets
+  ansible.builtin.set_fact:
+    app_generated_secrets:
+      API_SERVER_KEY: >-
+        {{
+          hermes_openwebui_api_server_key
+          | default(app_stored_secrets.API_SERVER_KEY | default(''), true)
+          | default(hermes_openwebui_generated_api_server_key, true)
+        }}
+      WEBUI_SECRET_KEY: >-
+        {{
+          hermes_openwebui_webui_secret_key
+          | default(app_stored_secrets.WEBUI_SECRET_KEY | default(''), true)
+          | default(hermes_openwebui_generated_webui_secret_key, true)
+        }}
+  no_log: true
+
+- name: Create Hermes + Open WebUI project directory
+  ansible.builtin.file:
+    path: "{{ app_project_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Render Hermes + Open WebUI Docker Compose file
+  ansible.builtin.template:
+    src: docker-compose.yml.j2
+    dest: "{{ app_project_dir }}/docker-compose.yml"
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Render Hermes + Open WebUI environment file
+  ansible.builtin.template:
+    src: hermes_openwebui.env.j2
+    dest: "{{ app_project_dir }}/.env"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+
+- name: Persist generated secrets
+  ansible.builtin.include_role:
+    name: app_common
+    tasks_from: save_secrets
+
+- name: Deploy Hermes + Open WebUI stack
+  ansible.builtin.include_role:
+    name: app_common
+    tasks_from: deploy

@@ -1,0 +1,36 @@
+---
+# Hermes Agent with Open WebUI as its chat front end. Only Open WebUI is published.
+app_name: "hermes_openwebui"
+workload_type: "qemu"
+
+vm_ip: "192.168.50.10"
+vm_user: "ubuntu"
+vm_pass: "CHANGE_ME_SSH_PASSWORD"
+
+hermes_openwebui_timezone: "Asia/Jakarta"
+hermes_openwebui_clean_install: false
+
+# true  -> hermes_openwebui_domain is used
+# false -> hermes_openwebui_generated_domain is used
+hermes_openwebui_custom_domain: false
+hermes_openwebui_domain: ""
+hermes_openwebui_generated_domain: "hermes-71bd257c0d.bataminfra.id"
+
+# Open WebUI admin account, created on first start. Required.
+hermes_openwebui_admin_email: "owner@bataminfra.id"
+hermes_openwebui_admin_password: "CHANGE_ME_ADMIN_PASSWORD"
+# hermes_openwebui_admin_name: "Admin"
+
+# Optional LLM provider key(s) for Hermes. Leave all empty and run
+# `docker compose exec hermes hermes setup` in /opt/hermes_openwebui on the VM instead.
+hermes_openwebui_openrouter_api_key: ""
+hermes_openwebui_openai_api_key: ""
+hermes_openwebui_anthropic_api_key: ""
+
+# Optional. Generated and persisted in /opt/hermes_openwebui/.generated-secrets.yml when omitted.
+# hermes_openwebui_api_server_key: "long-random-hermes-api-key"
+# hermes_openwebui_webui_secret_key: "long-random-open-webui-secret"
+
+hermes_openwebui_agent_image: "nousresearch/hermes-agent:stable"
+hermes_openwebui_webui_image: "ghcr.io/open-webui/open-webui:v0.14.0"
+hermes_openwebui_public_port: 3000

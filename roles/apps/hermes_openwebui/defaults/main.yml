@@ -1,0 +1,56 @@
+---
+# Hermes Agent (NousResearch) with Open WebUI as its chat front end. Open WebUI is the only published
+# service; it talks to the Hermes OpenAI-compatible API server over the stack's private network.
+app_prefix: "hermes_openwebui"
+app_project_dir: "/opt/hermes_openwebui"
+
+hermes_openwebui_agent_image: "nousresearch/hermes-agent:stable"
+hermes_openwebui_webui_image: "ghcr.io/open-webui/open-webui:v0.14.0"
+hermes_openwebui_public_port: 3000
+# The port the Open WebUI image listens on.
+hermes_openwebui_webui_container_port: 8080
+# Internal only. The Hermes API server gives its caller the agent's full toolset, terminal included,
+# so it is never published on the VM.
+hermes_openwebui_api_server_port: 8642
+
+# Open WebUI admin account, created on first start while the database has no users; sign-up closes
+# afterwards. Email and password are required: an instance without them makes whoever opens it first
+# the administrator.
+hermes_openwebui_admin_email: ""
+hermes_openwebui_admin_password: ""
+hermes_openwebui_admin_name: "Admin"
+
+# Optional LLM provider keys for Hermes. Leave empty to configure the provider later with
+# `docker compose exec hermes hermes setup`. A key set here is passed as container environment and
+# overrides the same key in Hermes' own /opt/data/.env.
+hermes_openwebui_openrouter_api_key: ""
+hermes_openwebui_openai_api_key: ""
+hermes_openwebui_anthropic_api_key: ""
+
+# Generated and persisted on first deploy unless pinned here.
+hermes_openwebui_api_server_key: ""
+hermes_openwebui_webui_secret_key: ""
+
+hermes_openwebui_agent_memory_limit: "2g"
+hermes_openwebui_webui_memory_limit: "2g"
+
+app_stack_volumes:
+  - hermes_openwebui_hermes-data
+  - hermes_openwebui_open-webui-data
+app_log_services:
+  - hermes
+  - open-webui
+
+# Published ports, for the reverse-proxy step. 'primary' is the one a proxy host should point at.
+app_ports:
+  - name: http
+    host: "{{ hermes_openwebui_public_port }}"
+    container: "{{ hermes_openwebui_webui_container_port }}"
+    protocol: tcp
+    primary: true
+
+app_health_mode: "http"
+app_health_url: "http://127.0.0.1:{{ hermes_openwebui_public_port }}/health"
+# Open WebUI only starts once Hermes reports healthy, and both run migrations on first boot.
+app_health_retries: 60
+app_health_delay: 5

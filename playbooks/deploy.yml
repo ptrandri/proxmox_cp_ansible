@@ -102,6 +102,7 @@
       openclaw: apps/openclaw
       ninerouter: apps/ninerouter
       9router: apps/ninerouter
+      hermes_openwebui: apps/hermes_openwebui
 
   pre_tasks:
     - name: Check privilege escalation for the deployment user
